@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sequência, os meus hábitos</title>
+<meta name="claude:search" content="Sequência é um habit tracker em português com fundo preto. Um botão verde adiciona hábitos e, ao tocar num hábito, vê-se a semana com os dias completos e incompletos.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sequência">
+<meta name="theme-color" content="#000000">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#000;--card:#161618;--ink:#fff;--soft:#a1a1a8;--green:#30d158}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:1.5rem 1rem 7rem}
+h1{margin:0 0 1.25rem;overflow-wrap:anywhere}
+p{color:var(--soft)}
+button,input{font:inherit;color:var(--ink);border:0;border-radius:.8rem;background:var(--card);padding:.9rem 1rem}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.linha{display:flex;justify-content:space-between;gap:1rem;width:100%;text-align:left;margin-bottom:.6rem;overflow-wrap:anywhere}
+.linha span:last-child{color:var(--soft);white-space:nowrap}
+.linha.feito span:last-child{color:var(--green)}
+#mais{position:fixed;right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom,0px));width:4rem;height:4rem;border-radius:50%;background:var(--green);color:#000;font-size:2.2rem;padding:0;line-height:1}
+form{display:flex;gap:.5rem;margin-bottom:1rem}
+input{flex:1;min-width:0}
+.ok{background:var(--green);color:#000}
+.linha.dia.feito{background:var(--green);color:#000}
+.linha.dia.feito span:last-child{color:#000}
+.linha:disabled{opacity:.4;cursor:default}
+.voltar{padding-left:0;background:none;color:var(--green)}
+.apagar{background:none;color:#ff6961;margin-top:1rem}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<button class="voltar" id="voltar" hidden>‹ Voltar</button>
+<h1 id="titulo"></h1>
+<form id="form" hidden><input id="nome" maxlength="60" placeholder="Nome do hábito" aria-label="Nome do hábito" required><button class="ok">Guardar</button></form>
+<div id="conteudo"></div>
+</main>
+<button id="mais" aria-label="Adicionar hábito">+</button>
+<script>
+let habitos=[],aberto=null,confirmar=false;
+try{habitos=JSON.parse(localStorage.getItem('habitos'))||[]}catch(e){}
+const $=id=>document.getElementById(id);
+const chave=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+function semana(){const h=new Date(),s=(h.getDay()+6)%7;return [0,1,2,3,4,5,6].map(i=>new Date(h.getFullYear(),h.getMonth(),h.getDate()-s+i))}
+function guardar(){try{localStorage.setItem('habitos',JSON.stringify(habitos))}catch(e){}desenhar()}
+function botao(esq,dir,cls,fn){const b=document.createElement('button');b.className=cls;for(const t of [esq,dir]){const s=document.createElement('span');s.textContent=t;b.append(s)}b.onclick=fn;return b}
+function desenhar(){
+const c=$('conteudo'),h=habitos[aberto],hoje=new Date();
+c.replaceChildren();
+$('voltar').hidden=!h;$('mais').hidden=!!h;
+$('titulo').textContent=h?h.nome:'Os meus hábitos';
+if(h){
+$('form').hidden=true;
+for(const d of semana()){
+const k=chave(d),feito=!!h.feitos[k],futuro=d>hoje;
+const nome=d.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric'});
+const b=botao(nome,futuro?'Por chegar':feito?'✓ Completo':'Incompleto','linha dia'+(feito?' feito':''),()=>{feito?delete h.feitos[k]:h.feitos[k]=1;guardar()});
+b.disabled=futuro;c.append(b)}
+const a=botao(confirmar?'Toca outra vez para apagar':'Apagar hábito','','apagar',()=>{if(confirmar){habitos.splice(aberto,1);aberto=null;confirmar=false;guardar()}else{confirmar=true;desenhar()}});
+c.append(a);
+}else{
+if(!habitos.length){const p=document.createElement('p');p.textContent='Toca no + para adicionar o primeiro hábito.';c.append(p)}
+habitos.forEach((x,i)=>{const f=!!x.feitos[chave(hoje)];c.append(botao(x.nome,f?'✓ Hoje':'Por fazer','linha'+(f?' feito':''),()=>{aberto=i;confirmar=false;desenhar()}))})
+}}
+$('mais').onclick=()=>{$('form').hidden=false;$('nome').focus()};
+$('voltar').onclick=()=>{aberto=null;confirmar=false;desenhar()};
+$('form').onsubmit=e=>{e.preventDefault();const nome=$('nome').value.trim();if(!nome)return;habitos.push({nome,feitos:{}});$('nome').value='';$('form').hidden=true;guardar()};
+desenhar();
+</script>
+</body>
+</html>
